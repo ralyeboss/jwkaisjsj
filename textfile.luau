@@ -56,7 +56,12 @@ local function getWeapon()
     end
 end
 local function fireComm(...)
-    local ok, res = pcall(function() return CommF:InvokeServer(...) end)
+    local c = getCommF()
+    if not c then return nil end
+    local args = {...}                      -- capture varargs here
+    local ok, res = pcall(function()
+        return c:InvokeServer(table.unpack(args))  -- pass them explicitly
+    end)
     return ok and res or nil
 end
 
