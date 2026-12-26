@@ -1,14 +1,4 @@
---=====================================================================
--- NIMBUS HUB  |  Blox Fruit Script
--- Rebranded by ralye1
--- Single file. Custom animated bright-blue UI.
--- No WindUI. No Dark Hub. No external scripts.
---=====================================================================
-
--- ============================================================
--- 0. CONFIG
--- ============================================================
-local NIMBUS = {
+    local NIMBUS = {
     Name        = "Nimbus Hub",
     Subtitle    = "Blox Fruit Script",
     Author      = "ralye1",
