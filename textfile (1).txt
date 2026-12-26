@@ -1,0 +1,1339 @@
+--=====================================================================
+-- NIMBUS HUB  |  Blox Fruit Script  |  Mobile-Friendly
+-- Rebranded by ralye1
+--=====================================================================
+
+local NIMBUS = {
+    Name        = "Nimbus Hub",
+    Subtitle    = "Blox Fruit Script",
+    Author      = "ralye1",
+    Discord     = "https://discord.gg/PP9Pqv66uY",
+    Logo        = "rbxassetid://140379541609981",
+    MusicId     = "rbxassetid://120475354355445",
+    MusicStart  = 41,
+    IntroLength = 20,
+}
+
+local THEME = {
+    Accent      = Color3.fromRGB(0, 170, 255),
+    AccentLight = Color3.fromRGB(80, 210, 255),
+    AccentDark  = Color3.fromRGB(0, 110, 190),
+    Background  = Color3.fromRGB(10, 16, 28),
+    Panel       = Color3.fromRGB(16, 26, 44),
+    Panel2      = Color3.fromRGB(22, 34, 56),
+    Text        = Color3.fromRGB(235, 245, 255),
+    TextDim     = Color3.fromRGB(150, 180, 205),
+    Good        = Color3.fromRGB(60, 220, 130),
+    Bad         = Color3.fromRGB(255, 90, 90),
+}
+
+-- ============================================================
+-- SERVICES
+-- ============================================================
+local Players           = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService        = game:GetService("RunService")
+local TweenService      = game:GetService("TweenService")
+local TeleportService   = game:GetService("TeleportService")
+local HttpService       = game:GetService("HttpService")
+local UIS               = game:GetService("UserInputService")
+local VirtualUser       = game:GetService("VirtualUser")
+local LocalPlayer       = Players.LocalPlayer
+
+repeat task.wait() until game:IsLoaded()
+task.wait(2)
+repeat task.wait() until LocalPlayer:FindFirstChild("PlayerGui")
+
+-- Mobile detection
+local IS_MOBILE = UIS.TouchEnabled and not UIS.KeyboardEnabled
+local WINDOW_SIZE = IS_MOBILE and UDim2.new(0, 420, 0, 380) or UDim2.new(0, 660, 0, 470)
+local TAB_WIDTH = IS_MOBILE and 120 or 165
+
+-- ============================================================
+-- SAFE REMOTE ACCESS
+-- ============================================================
+local function getCommF()
+    local ok, r = pcall(function()
+        local remotes = ReplicatedStorage:WaitForChild("Remotes", 10)
+        if not remotes then return nil end
+        return remotes:WaitForChild("CommF_", 10)
+    end)
+    return ok and r or nil
+end
+
+local function fireComm(...)
+    local c = getCommF()
+    if not c then return nil end
+    local args = { ... }
+    local ok, res = pcall(function()
+        return c:InvokeServer(table.unpack(args))
+    end)
+    return ok and res or nil
+end
+
+local function getChar()
+    return LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+end
+
+local function getHRP()
+    local ok, hrp = pcall(function()
+        local c = getChar()
+        return c:WaitForChild("HumanoidRootPart", 5)
+    end)
+    return ok and hrp or nil
+end
+
+local function getWeapon()
+    local c = LocalPlayer.Character
+    if not c then return nil end
+    for _, t in ipairs(c:GetChildren()) do
+        if t:IsA("Tool") then return t end
+    end
+end
+
+-- ============================================================
+-- INTRO
+-- ============================================================
+local function runIntro()
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "NimbusHub_Intro"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.DisplayOrder = 9999
+    gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+    local backdrop = Instance.new("Frame")
+    backdrop.Size = UDim2.fromScale(1, 1)
+    backdrop.BackgroundColor3 = Color3.fromRGB(4, 8, 16)
+    backdrop.BorderSizePixel = 0
+    backdrop.Parent = gui
+
+    local bgGrad = Instance.new("UIGradient")
+    bgGrad.Color = ColorSequence.new({
+        ColorSequenceKeypoint.new(0,   Color3.fromRGB(6, 14, 28)),
+        ColorSequenceKeypoint.new(0.5, Color3.fromRGB(14, 30, 58)),
+        ColorSequenceKeypoint.new(1,   Color3.fromRGB(6, 14, 28)),
+    })
+    bgGrad.Parent = backdrop
+    local gradRot = 0
+    local gradConn = RunService.Heartbeat:Connect(function(dt)
+        gradRot = (gradRot + dt * 40) % 360
+        bgGrad.Rotation = gradRot
+    end)
+
+    local glow = Instance.new("ImageLabel")
+    glow.Size = UDim2.fromScale(0.9, 0.9)
+    glow.Position = UDim2.fromScale(0.05, 0.05)
+    glow.BackgroundTransparency = 1
+    glow.Image = "rbxassetid://5028857084"
+    glow.ImageColor3 = THEME.Accent
+    glow.ImageTransparency = 0.55
+    glow.Parent = backdrop
+
+    local logo = Instance.new("ImageLabel")
+    logo.Size = UDim2.fromScale(0.05, 0.05)
+    logo.Position = UDim2.fromScale(0.5, 0.34)
+    logo.AnchorPoint = Vector2.new(0.5, 0.5)
+    logo.BackgroundTransparency = 1
+    logo.Image = NIMBUS.Logo
+    logo.ImageTransparency = 1
+    logo.Parent = backdrop
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.fromScale(0.7, 0.09)
+    title.Position = UDim2.fromScale(0.5, 0.53)
+    title.AnchorPoint = Vector2.new(0.5, 0.5)
+    title.BackgroundTransparency = 1
+    title.Font = Enum.Font.GothamBlack
+    title.Text = NIMBUS.Name
+    title.TextSize = 60
+    title.TextColor3 = THEME.AccentLight
+    title.TextTransparency = 1
+    title.TextStrokeTransparency = 0.35
+    title.TextStrokeColor3 = THEME.AccentDark
+    title.Parent = backdrop
+
+    local subtitle = Instance.new("TextLabel")
+    subtitle.Size = UDim2.fromScale(0.7, 0.06)
+    subtitle.Position = UDim2.fromScale(0.5, 0.61)
+    subtitle.AnchorPoint = Vector2.new(0.5, 0.5)
+    subtitle.BackgroundTransparency = 1
+    subtitle.Font = Enum.Font.GothamMedium
+    subtitle.Text = "Presented to you By....  " .. NIMBUS.Author
+    subtitle.TextSize = 26
+    subtitle.TextColor3 = THEME.Text
+    subtitle.TextTransparency = 1
+    subtitle.Parent = backdrop
+
+    local barBg = Instance.new("Frame")
+    barBg.Size = UDim2.new(0, 340, 0, 6)
+    barBg.Position = UDim2.fromScale(0.5, 0.72)
+    barBg.AnchorPoint = Vector2.new(0.5, 0.5)
+    barBg.BackgroundColor3 = Color3.fromRGB(26, 40, 66)
+    barBg.BorderSizePixel = 0
+    barBg.Parent = backdrop
+    Instance.new("UICorner", barBg).CornerRadius = UDim.new(1, 0)
+
+    local barFill = Instance.new("Frame")
+    barFill.Size = UDim2.new(0, 0, 1, 0)
+    barFill.BackgroundColor3 = THEME.Accent
+    barFill.BorderSizePixel = 0
+    barFill.Parent = barBg
+    Instance.new("UICorner", barFill).CornerRadius = UDim.new(1, 0)
+
+    local sound = Instance.new("Sound")
+    sound.SoundId = NIMBUS.MusicId
+    sound.Volume = 0.6
+    sound.Looped = false
+    sound.Parent = backdrop
+    task.spawn(function()
+        if not sound.IsLoaded then sound.Loaded:Wait() end
+        pcall(function() sound.TimePosition = NIMBUS.MusicStart end)
+        sound:Play()
+    end)
+
+    TweenService:Create(logo, TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+        { ImageTransparency = 0 }):Play()
+    TweenService:Create(logo, TweenInfo.new(1.0, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+        { Size = UDim2.fromScale(0.2, 0.2) }):Play()
+
+    task.delay(0.4, function()
+        local info = TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+        TweenService:Create(title, info, { TextTransparency = 0 }):Play()
+        TweenService:Create(subtitle, info, { TextTransparency = 0 }):Play()
+    end)
+
+    task.spawn(function()
+        TweenService:Create(glow,
+            TweenInfo.new(1.4, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+            { ImageTransparency = 0.3, Size = UDim2.fromScale(0.98, 0.98),
+              Position = UDim2.fromScale(0.01, 0.01) }):Play()
+    end)
+
+    local startT = tick()
+    task.spawn(function()
+        while tick() - startT < NIMBUS.IntroLength do
+            local pct = math.clamp((tick() - startT) / NIMBUS.IntroLength, 0, 1)
+            barFill.Size = UDim2.new(pct, 0, 1, 0)
+            task.wait(0.05)
+        end
+        sound:Stop()
+        sound:Destroy()
+        local fadeOut = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+        for _, o in ipairs({ backdrop, logo, title, subtitle, glow, barBg, barFill }) do
+            pcall(function()
+                if o:IsA("Frame") then
+                    TweenService:Create(o, fadeOut, { BackgroundTransparency = 1 }):Play()
+                elseif o:IsA("ImageLabel") then
+                    TweenService:Create(o, fadeOut, { ImageTransparency = 1 }):Play()
+                elseif o:IsA("TextLabel") then
+                    TweenService:Create(o, fadeOut, { TextTransparency = 1 }):Play()
+                end
+            end)
+        end
+        task.wait(0.7)
+        pcall(function() gradConn:Disconnect() end)
+        gui:Destroy()
+    end)
+end
+
+-- ============================================================
+-- DISCORD POPUP
+-- ============================================================
+local function showDiscordPopup()
+    local gui = Instance.new("ScreenGui")
+    gui.Name = "NimbusHub_Discord"
+    gui.IgnoreGuiInset = true
+    gui.ResetOnSpawn = false
+    gui.DisplayOrder = 9000
+    gui.Parent = LocalPlayer:WaitForChild("PlayerGui")
+
+    local panel = Instance.new("Frame")
+    panel.Size = UDim2.fromScale(0.1, 0.05)
+    panel.Position = UDim2.fromScale(0.5, 0.5)
+    panel.AnchorPoint = Vector2.new(0.5, 0.5)
+    panel.BackgroundColor3 = THEME.Panel
+    panel.BackgroundTransparency = 1
+    panel.BorderSizePixel = 0
+    panel.Parent = gui
+    Instance.new("UICorner", panel).CornerRadius = UDim.new(0, 14)
+    local st = Instance.new("UIStroke", panel)
+    st.Color = THEME.Accent; st.Thickness = 2; st.Transparency = 0.2
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1, -40, 0, 40)
+    title.Position = UDim2.new(0, 20, 0, 18)
+    title.BackgroundTransparency = 1
+    title.Font = Enum.Font.GothamBlack
+    title.TextSize = IS_MOBILE and 18 or 22
+    title.TextColor3 = THEME.AccentLight
+    title.Text = "Join the Nimbus Hub Discord!"
+    title.TextXAlignment = Enum.TextXAlignment.Left
+    title.Parent = panel
+
+    local desc = Instance.new("TextLabel")
+    desc.Size = UDim2.new(1, -40, 0, 60)
+    desc.Position = UDim2.new(0, 20, 0, 60)
+    desc.BackgroundTransparency = 1
+    desc.Font = Enum.Font.Gotham
+    desc.TextSize = 15
+    desc.TextColor3 = THEME.TextDim
+    desc.TextWrapped = true
+    desc.TextXAlignment = Enum.TextXAlignment.Left
+    desc.TextYAlignment = Enum.TextYAlignment.Top
+    desc.Text = "Get updates, support, and sneak peeks. Copy the link below or click Join."
+    desc.Parent = panel
+
+    local linkBox = Instance.new("TextBox")
+    linkBox.Size = UDim2.new(1, -40, 0, 36)
+    linkBox.Position = UDim2.new(0, 20, 0, 130)
+    linkBox.BackgroundColor3 = THEME.Background
+    linkBox.BorderSizePixel = 0
+    linkBox.Font = Enum.Font.Code
+    linkBox.TextSize = 14
+    linkBox.TextColor3 = THEME.AccentLight
+    linkBox.Text = NIMBUS.Discord
+    linkBox.TextEditable = false
+    linkBox.ClearTextOnFocus = false
+    linkBox.Parent = panel
+    Instance.new("UICorner", linkBox).CornerRadius = UDim.new(0, 8)
+
+    local copyBtn = Instance.new("TextButton")
+    copyBtn.Size = UDim2.new(0.5, -30, 0, 40)
+    copyBtn.Position = UDim2.new(0, 20, 1, -56)
+    copyBtn.BackgroundColor3 = THEME.AccentDark
+    copyBtn.BorderSizePixel = 0
+    copyBtn.Font = Enum.Font.GothamBold
+    copyBtn.TextSize = 16
+    copyBtn.TextColor3 = THEME.Text
+    copyBtn.Text = "Copy Link"
+    copyBtn.Parent = panel
+    Instance.new("UICorner", copyBtn).CornerRadius = UDim.new(0, 8)
+
+    local joinBtn = Instance.new("TextButton")
+    joinBtn.Size = UDim2.new(0.5, -30, 0, 40)
+    joinBtn.Position = UDim2.new(0.5, 10, 1, -56)
+    joinBtn.BackgroundColor3 = THEME.Accent
+    joinBtn.BorderSizePixel = 0
+    joinBtn.Font = Enum.Font.GothamBold
+    joinBtn.TextSize = 16
+    joinBtn.TextColor3 = Color3.fromRGB(5, 10, 18)
+    joinBtn.Text = "Join Server"
+    joinBtn.Parent = panel
+    Instance.new("UICorner", joinBtn).CornerRadius = UDim.new(0, 8)
+
+    copyBtn.MouseButton1Click:Connect(function()
+        pcall(function() setclipboard(NIMBUS.Discord) end)
+        copyBtn.Text = "Copied!"
+        task.wait(1.2)
+        copyBtn.Text = "Copy Link"
+    end)
+
+    joinBtn.MouseButton1Click:Connect(function()
+        pcall(function() game:GetService("GuiService"):OpenUrl(NIMBUS.Discord) end)
+        joinBtn.Text = "Opening..."
+    end)
+
+    task.spawn(function()
+        TweenService:Create(panel,
+            TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+            { Size = UDim2.fromScale(0.32, 0.34), BackgroundTransparency = 0 }):Play()
+    end)
+
+    task.delay(12, function()
+        local out = TweenService:Create(panel,
+            TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+            { Size = UDim2.fromScale(0.1, 0.05), BackgroundTransparency = 1 })
+        out:Play()
+        out.Completed:Connect(function() gui:Destroy() end)
+    end)
+end
+
+-- ============================================================
+-- CUSTOM UI ENGINE (mobile-friendly + draggable)
+-- ============================================================
+local function make(cls, props, parent)
+    local o = Instance.new(cls)
+    for k, v in pairs(props or {}) do o[k] = v end
+    if parent then o.Parent = parent end
+    return o
+end
+local function corner(i, r) local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, r or 8); c.Parent = i; return c end
+local function stroke(i, col, th) local s = Instance.new("UIStroke"); s.Color = col or THEME.Accent; s.Thickness = th or 1.5; s.Transparency = 0.15; s.Parent = i; return s end
+
+local function makeDraggable(frame)
+    local dragging, dragStart, startPos = false, nil, nil
+    frame.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = i.Position
+            startPos = frame.Position
+            i.Changed:Connect(function()
+                if i.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    UIS.InputChanged:Connect(function(i)
+        if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+            local d = i.Position - dragStart
+            frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+        end
+    end)
+end
+
+local UI = { tabs = {}, currentTab = nil }
+
+function UI.build()
+    local gui = make("ScreenGui", {
+        Name = "NimbusHub_Main", IgnoreGuiInset = true, ResetOnSpawn = false,
+        DisplayOrder = 8000, ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+    }, LocalPlayer:WaitForChild("PlayerGui"))
+    UI.gui = gui
+
+    local toggleBtn = make("TextButton", {
+        Size = UDim2.new(0, IS_MOBILE and 46 or 52, 0, IS_MOBILE and 46 or 52),
+        Position = UDim2.new(0, 20, 0.5, -26),
+        BackgroundColor3 = THEME.Accent, BorderSizePixel = 0, Font = Enum.Font.GothamBlack,
+        Text = "N", TextSize = IS_MOBILE and 20 or 24,
+        TextColor3 = Color3.fromRGB(5, 10, 18), Parent = gui,
+    })
+    corner(toggleBtn, 26)
+    makeDraggable(toggleBtn)
+    UI.toggleBtn = toggleBtn
+
+    local window = make("Frame", {
+        Size = WINDOW_SIZE,
+        Position = UDim2.new(0.5, -WINDOW_SIZE.X.Offset / 2, 0.5, -WINDOW_SIZE.Y.Offset / 2),
+        BackgroundColor3 = THEME.Panel, BorderSizePixel = 0, Visible = false, Parent = gui,
+    })
+    corner(window, 16); stroke(window, THEME.Accent, 2)
+    UI.window = window
+
+    local header = make("Frame", {
+        Size = UDim2.new(1, 0, 0, IS_MOBILE and 52 or 60), BackgroundColor3 = THEME.Panel2,
+        BorderSizePixel = 0, Parent = window,
+    })
+    corner(header, 16)
+    makeDraggable(header)
+
+    local hGrad = make("UIGradient", {
+        Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, THEME.AccentDark),
+            ColorSequenceKeypoint.new(0.5, THEME.Accent),
+            ColorSequenceKeypoint.new(1, THEME.AccentLight),
+        }), Parent = header,
+    })
+    local hRot = 0
+    task.spawn(function()
+        while window.Parent do
+            hRot = (hRot + 0.5) % 360; hGrad.Rotation = hRot; task.wait(0.03)
+        end
+    end)
+
+    make("ImageLabel", {
+        Size = UDim2.new(0, IS_MOBILE and 32 or 38, 0, IS_MOBILE and 32 or 38),
+        Position = UDim2.new(0, 12, 0, IS_MOBILE and 10 or 12),
+        BackgroundTransparency = 1, Image = NIMBUS.Logo, Parent = header,
+    })
+    make("TextLabel", {
+        Size = UDim2.new(1, -60, 0, 22), Position = UDim2.new(0, 54, 0, 6),
+        BackgroundTransparency = 1, Font = Enum.Font.GothamBlack, Text = NIMBUS.Name,
+        TextSize = IS_MOBILE and 16 or 19, TextColor3 = THEME.Text,
+        TextXAlignment = Enum.TextXAlignment.Left, Parent = header,
+    })
+    make("TextLabel", {
+        Size = UDim2.new(1, -60, 0, 16), Position = UDim2.new(0, 54, 0, 28),
+        BackgroundTransparency = 1, Font = Enum.Font.Gotham, Text = NIMBUS.Subtitle,
+        TextSize = IS_MOBILE and 11 or 12, TextColor3 = THEME.TextDim,
+        TextXAlignment = Enum.TextXAlignment.Left, Parent = header,
+    })
+    local closeBtn = make("TextButton", {
+        Size = UDim2.new(0, IS_MOBILE and 30 or 32, 0, IS_MOBILE and 30 or 32),
+        Position = UDim2.new(1, -40, 0, IS_MOBILE and 11 or 14),
+        BackgroundColor3 = THEME.AccentDark, BorderSizePixel = 0, Font = Enum.Font.GothamBlack,
+        Text = "X", TextSize = 15, TextColor3 = THEME.Text, Parent = header,
+    })
+    corner(closeBtn, 8)
+
+    local tabBar = make("Frame", {
+        Size = UDim2.new(0, TAB_WIDTH, 1, -(IS_MOBILE and 52 or 60)),
+        Position = UDim2.new(0, 0, 0, IS_MOBILE and 52 or 60),
+        BackgroundColor3 = THEME.Background, BorderSizePixel = 0, Parent = window,
+    })
+    local tabScroll = make("ScrollingFrame", {
+        Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0,
+        ScrollBarThickness = 3, ScrollBarImageColor3 = THEME.Accent,
+        CanvasSize = UDim2.new(0, 0, 0, 0), Parent = tabBar,
+    })
+    local tabLayout = make("UIListLayout", {
+        Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = tabScroll,
+    })
+
+    local content = make("ScrollingFrame", {
+        Name = "Content", Size = UDim2.new(1, -TAB_WIDTH, 1, -(IS_MOBILE and 52 or 60)),
+        Position = UDim2.new(0, TAB_WIDTH, 0, IS_MOBILE and 52 or 60),
+        BackgroundColor3 = THEME.Panel, BorderSizePixel = 0, ScrollBarThickness = 4,
+        ScrollBarImageColor3 = THEME.Accent, CanvasSize = UDim2.new(0, 0, 0, 0), Parent = window,
+    })
+    UI.tabScroll, UI.content, UI.tabLayout = tabScroll, content, tabLayout
+
+    toggleBtn.MouseButton1Click:Connect(function()
+        window.Visible = not window.Visible
+        if window.Visible then
+            window.Size = UDim2.new(0, 80, 0, 60); window.BackgroundTransparency = 1
+            TweenService:Create(window, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+                { Size = WINDOW_SIZE, BackgroundTransparency = 0 }):Play()
+        end
+    end)
+
+    closeBtn.MouseButton1Click:Connect(function()
+        local t = TweenService:Create(window,
+            TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+            { Size = UDim2.new(0, 80, 0, 60), BackgroundTransparency = 1 })
+        t:Play(); t.Completed:Connect(function() window.Visible = false end)
+    end)
+end
+
+function UI.notify(title, desc, duration)
+    local n = make("Frame", {
+        Size = UDim2.new(0, IS_MOBILE and 240 or 300, 0, 52),
+        Position = UDim2.new(1, 320, 0, 20),
+        BackgroundColor3 = THEME.Panel2, BorderSizePixel = 0, Parent = UI.gui,
+    })
+    corner(n, 10); stroke(n, THEME.Accent, 1)
+    make("TextLabel", {
+        Size = UDim2.new(1, -20, 0, 20), Position = UDim2.new(0, 10, 0, 6),
+        BackgroundTransparency = 1, Font = Enum.Font.GothamBold, Text = title,
+        TextSize = 13, TextColor3 = THEME.AccentLight, TextXAlignment = Enum.TextXAlignment.Left, Parent = n,
+    })
+    make("TextLabel", {
+        Size = UDim2.new(1, -20, 0, 16), Position = UDim2.new(0, 10, 0, 26),
+        BackgroundTransparency = 1, Font = Enum.Font.Gotham, Text = desc,
+        TextSize = 11, TextColor3 = THEME.TextDim, TextXAlignment = Enum.TextXAlignment.Left, Parent = n,
+    })
+    TweenService:Create(n, TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+        { Position = UDim2.new(1, IS_MOBILE and -260 or -320, 0, 20) }):Play()
+    task.delay(duration or 3, function()
+        local t = TweenService:Create(n, TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+            { Position = UDim2.new(1, 320, 0, 20) })
+        t:Play(); t.Completed:Connect(function() n:Destroy() end)
+    end)
+end
+
+function UI.addTab(name)
+    local tab = { name = name, groupboxes = {} }
+    table.insert(UI.tabs, tab)
+    local btn = make("TextButton", {
+        Name = "Tab_" .. name, Size = UDim2.new(1, -8, 0, IS_MOBILE and 30 or 34),
+        BackgroundColor3 = THEME.Panel2, BorderSizePixel = 0, Font = Enum.Font.GothamBold,
+        Text = "  " .. name, TextSize = IS_MOBILE and 12 or 14, TextColor3 = THEME.TextDim,
+        TextXAlignment = Enum.TextXAlignment.Left, Parent = UI.tabScroll,
+    })
+    corner(btn, 8); stroke(btn, THEME.Accent, 1)
+    tab.button = btn
+    btn.MouseButton1Click:Connect(function() UI.selectTab(name) end)
+    task.defer(function()
+        UI.tabScroll.CanvasSize = UDim2.new(0, 0, 0, UI.tabLayout.AbsoluteContentSize.Y + 8)
+    end)
+    if not UI.currentTab then UI.selectTab(name) end
+    return tab
+end
+
+function UI.selectTab(name)
+    UI.currentTab = name
+    for _, tab in ipairs(UI.tabs) do
+        if tab.name == name then
+            tab.button.BackgroundColor3 = THEME.Accent
+            tab.button.TextColor3 = Color3.fromRGB(5, 10, 18)
+            for _, c in ipairs(UI.content:GetChildren()) do
+                if c:IsA("Frame") then c:Destroy() end
+            end
+            for _, gb in ipairs(tab.groupboxes) do UI.renderGroupbox(gb) end
+        else
+            tab.button.BackgroundColor3 = THEME.Panel2
+            tab.button.TextColor3 = THEME.TextDim
+        end
+    end
+end
+
+function UI.addGroupbox(tab, name)
+    local gb = { name = name, elements = {} }
+    table.insert(tab.groupboxes, gb)
+    if UI.currentTab == tab.name then UI.renderGroupbox(gb) end
+    return gb
+end
+
+function UI.renderGroupbox(gb)
+    local y = 12
+    for _, c in ipairs(UI.content:GetChildren()) do
+        if c:IsA("Frame") and c:GetAttribute("IsGroupbox") then
+            y = math.max(y, c.Position.Y.Offset + c.Size.Y.Offset + 12)
+        end
+    end
+    local h = 40
+    for _, el in ipairs(gb.elements) do
+        if el.kind == "toggle" then h = h + 36
+        elseif el.kind == "button" then h = h + 40
+        elseif el.kind == "paragraph" then h = h + 44
+        elseif el.kind == "slider" then h = h + 50
+        elseif el.kind == "dropdown" then h = h + 60
+        else h = h + 36 end
+    end
+    local box = make("Frame", {
+        Size = UDim2.new(1, -20, 0, h), Position = UDim2.new(0, 10, 0, y),
+        BackgroundColor3 = THEME.Panel2, BorderSizePixel = 0, Parent = UI.content,
+    })
+    box:SetAttribute("IsGroupbox", true)
+    corner(box, 10); stroke(box, THEME.Accent, 1)
+
+    make("TextLabel", {
+        Size = UDim2.new(1, -20, 0, 26), Position = UDim2.new(0, 10, 0, 6),
+        BackgroundTransparency = 1, Font = Enum.Font.GothamBold, Text = gb.name,
+        TextSize = IS_MOBILE and 12 or 14, TextColor3 = THEME.AccentLight,
+        TextXAlignment = Enum.TextXAlignment.Left, Parent = box,
+    })
+
+    local yOff = 38
+    for _, el in ipairs(gb.elements) do
+        if el.kind == "toggle" then UI.renderToggle(box, el, yOff); yOff = yOff + 36
+        elseif el.kind == "button" then UI.renderButton(box, el, yOff); yOff = yOff + 40
+        elseif el.kind == "paragraph" then UI.renderParagraph(box, el, yOff); yOff = yOff + 44
+        elseif el.kind == "slider" then UI.renderSlider(box, el, yOff); yOff = yOff + 50
+        elseif el.kind == "dropdown" then UI.renderDropdown(box, el, yOff); yOff = yOff + 60
+        end
+    end
+    task.defer(function()
+        local maxY = 0
+        for _, c in ipairs(UI.content:GetChildren()) do
+            if c:IsA("Frame") then maxY = math.max(maxY, c.Position.Y.Offset + c.Size.Y.Offset) end
+        end
+        UI.content.CanvasSize = UDim2.new(0, 0, 0, maxY + 24)
+    end)
+end
+
+function UI.renderToggle(parent, el, yOff)
+    local row = make("Frame", {
+        Size = UDim2.new(1, -20, 0, 32), Position = UDim2.new(0, 10, 0, yOff),
+        BackgroundTransparency = 1, Parent = parent,
+    })
+    make("TextLabel", {
+        Size = UDim2.new(1, -60, 1, 0), BackgroundTransparency = 1,
+        Font = Enum.Font.Gotham, Text = el.name, TextSize = IS_MOBILE and 12 or 14,
+        TextColor3 = THEME.Text, TextXAlignment = Enum.TextXAlignment.Left, Parent = row,
+    })
+    local switch = make("Frame", {
+        Size = UDim2.new(0, 42, 0, 20), Position = UDim2.new(1, -42, 0.5, -10),
+        BackgroundColor3 = Color3.fromRGB(40, 55, 80), BorderSizePixel = 0, Parent = row,
+    })
+    corner(switch, 10)
+    local knob = make("Frame", {
+        Size = UDim2.new(0, 16, 0, 16), Position = UDim2.new(0, 2, 0.5, -8),
+        BackgroundColor3 = THEME.Text, BorderSizePixel = 0, Parent = switch,
+    })
+    corner(knob, 8)
+    local on = el.default or false
+    local function upd()
+        TweenService:Create(knob, TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+            { Position = on and UDim2.new(1, -18, 0.5, -8) or UDim2.new(0, 2, 0.5, -8) }):Play()
+        TweenService:Create(switch, TweenInfo.new(0.18),
+            { BackgroundColor3 = on and THEME.Accent or Color3.fromRGB(40, 55, 80) }):Play()
+    end
+    upd()
+    local click = make("TextButton", {
+        Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, Text = "", Parent = row,
+    })
+    click.MouseButton1Click:Connect(function()
+        on = not on; upd()
+        if el.callback then pcall(el.callback, on) end
+    end)
+end
+
+function UI.renderButton(parent, el, yOff)
+    local btn = make("TextButton", {
+        Size = UDim2.new(1, -20, 0, 34), Position = UDim2.new(0, 10, 0, yOff),
+        BackgroundColor3 = THEME.AccentDark, BorderSizePixel = 0, Font = Enum.Font.GothamBold,
+        Text = el.name, TextSize = IS_MOBILE and 12 or 14, TextColor3 = THEME.Text, Parent = parent,
+    })
+    corner(btn, 8)
+    btn.MouseButton1Click:Connect(function()
+        if el.callback then pcall(el.callback) end
+    end)
+end
+
+function UI.renderParagraph(parent, el, yOff)
+    local lbl = make("TextLabel", {
+        Size = UDim2.new(1, -20, 0, 40), Position = UDim2.new(0, 10, 0, yOff),
+        BackgroundTransparency = 1, Font = Enum.Font.Gotham, Text = "",
+        TextSize = IS_MOBILE and 11 or 12, TextColor3 = THEME.TextDim, TextWrapped = true,
+        TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top, Parent = parent,
+    })
+    local function setDesc(s) lbl.Text = "• " .. el.title .. "\n" .. tostring(s) end
+    setDesc(el.desc or "")
+    el.setDesc = setDesc
+    el.instance = lbl
+end
+
+function UI.renderSlider(parent, el, yOff)
+    local row = make("Frame", {
+        Size = UDim2.new(1, -20, 0, 46), Position = UDim2.new(0, 10, 0, yOff),
+        BackgroundTransparency = 1, Parent = parent,
+    })
+    make("TextLabel", {
+        Size = UDim2.new(1, -60, 0, 18), Position = UDim2.new(0, 0, 0, 0),
+        BackgroundTransparency = 1, Font = Enum.Font.Gotham, Text = el.name,
+        TextSize = IS_MOBILE and 11 or 13, TextColor3 = THEME.Text,
+        TextXAlignment = Enum.TextXAlignment.Left, Parent = row,
+    })
+    local valLbl = make("TextLabel", {
+        Size = UDim2.new(0, 50, 0, 18), Position = UDim2.new(1, -50, 0, 0),
+        BackgroundTransparency = 1, Font = Enum.Font.GothamBold, Text = tostring(el.value),
+        TextSize = IS_MOBILE and 11 or 13, TextColor3 = THEME.AccentLight,
+        TextXAlignment = Enum.TextXAlignment.Right, Parent = row,
+    })
+    local track = make("Frame", {
+        Size = UDim2.new(1, 0, 0, 8), Position = UDim2.new(0, 0, 0, 26),
+        BackgroundColor3 = Color3.fromRGB(40, 55, 80), BorderSizePixel = 0, Parent = row,
+    })
+    corner(track, 4)
+    local fill = make("Frame", {
+        Size = UDim2.new((el.value - el.min) / (el.max - el.min), 0, 1, 0),
+        BackgroundColor3 = THEME.Accent, BorderSizePixel = 0, Parent = track,
+    })
+    corner(fill, 4)
+    local knob = make("Frame", {
+        Size = UDim2.new(0, 14, 0, 14), Position = UDim2.new((el.value - el.min) / (el.max - el.min), -7, 0.5, -7),
+        BackgroundColor3 = THEME.Text, BorderSizePixel = 0, Parent = track,
+    })
+    corner(knob, 7)
+    local dragging = false
+    local function setValue(x)
+        local abs = track.AbsolutePosition.X
+        local size = track.AbsoluteSize.X
+        local pct = math.clamp((x - abs) / size, 0, 1)
+        local v = el.min + (el.max - el.min) * pct
+        v = math.floor(v / (el.rounding or 1) + 0.5) * (el.rounding or 1)
+        valLbl.Text = tostring(v)
+        fill.Size = UDim2.new(pct, 0, 1, 0)
+        knob.Position = UDim2.new(pct, -7, 0.5, -7)
+        if el.callback then pcall(el.callback, v) end
+    end
+    track.InputBegan:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            dragging = true; setValue(i.Position.X)
+        end
+    end)
+    UIS.InputChanged:Connect(function(i)
+        if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+            setValue(i.Position.X)
+        end
+    end)
+    UIS.InputEnded:Connect(function(i)
+        if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+            dragging = false
+        end
+    end)
+end
+
+function UI.renderDropdown(parent, el, yOff)
+    local row = make("Frame", {
+        Size = UDim2.new(1, -20, 0, 56), Position = UDim2.new(0, 10, 0, yOff),
+        BackgroundTransparency = 1, Parent = parent,
+    })
+    make("TextLabel", {
+        Size = UDim2.new(1, 0, 0, 18), BackgroundTransparency = 1, Font = Enum.Font.Gotham,
+        Text = el.name, TextSize = IS_MOBILE and 11 or 13, TextColor3 = THEME.Text,
+        TextXAlignment = Enum.TextXAlignment.Left, Parent = row,
+    })
+    local btn = make("TextButton", {
+        Size = UDim2.new(1, 0, 0, 30), Position = UDim2.new(0, 0, 0, 22),
+        BackgroundColor3 = THEME.Background, BorderSizePixel = 0, Font = Enum.Font.Gotham,
+        Text = "  " .. (el.value or (el.values[1] or "")), TextSize = IS_MOBILE and 11 or 13,
+        TextColor3 = THEME.AccentLight, TextXAlignment = Enum.TextXAlignment.Left, Parent = row,
+    })
+    corner(btn, 6); stroke(btn, THEME.Accent, 1)
+    local openList = nil
+    btn.MouseButton1Click:Connect(function()
+        if openList then openList:Destroy(); openList = nil; return end
+        openList = make("Frame", {
+            Size = UDim2.new(1, 0, 0, math.min(#el.values * 26, 180)),
+            Position = UDim2.new(0, 0, 1, 4), BackgroundColor3 = THEME.Panel2,
+            BorderSizePixel = 0, ZIndex = 50, Parent = row,
+        })
+        corner(openList, 6); stroke(openList, THEME.Accent, 1)
+        local list = make("ScrollingFrame", {
+            Size = UDim2.new(1, 0, 1, 0), BackgroundTransparency = 1, BorderSizePixel = 0,
+            ScrollBarThickness = 2, ScrollBarImageColor3 = THEME.Accent,
+            CanvasSize = UDim2.new(0, 0, 0, #el.values * 26), Parent = openList,
+        })
+        for i, v in ipairs(el.values) do
+            local item = make("TextButton", {
+                Size = UDim2.new(1, 0, 0, 26), Position = UDim2.new(0, 0, 0, (i - 1) * 26),
+                BackgroundTransparency = 1, Font = Enum.Font.Gotham, Text = "  " .. v,
+                TextSize = IS_MOBILE and 11 or 13, TextColor3 = THEME.Text,
+                TextXAlignment = Enum.TextXAlignment.Left, Parent = list,
+            })
+            item.MouseEnter:Connect(function() item.BackgroundColor3 = THEME.AccentDark; item.BackgroundTransparency = 0.4 end)
+            item.MouseLeave:Connect(function() item.BackgroundTransparency = 1 end)
+            item.MouseButton1Click:Connect(function()
+                btn.Text = "  " .. v; el.value = v
+                if el.callback then pcall(el.callback, v) end
+                openList:Destroy(); openList = nil
+            end)
+        end
+    end)
+end
+
+function UI.addToggle(gb, name, default, cb)
+    table.insert(gb.elements, { kind = "toggle", name = name, default = default, callback = cb })
+end
+function UI.addButton(gb, name, cb)
+    table.insert(gb.elements, { kind = "button", name = name, callback = cb })
+end
+function UI.addParagraph(gb, title, desc)
+    table.insert(gb.elements, { kind = "paragraph", title = title, desc = desc })
+    return gb.elements[#gb.elements]
+end
+function UI.addSlider(gb, name, min, max, value, cb)
+    table.insert(gb.elements, { kind = "slider", name = name, min = min, max = max, value = value, rounding = 1, callback = cb })
+end
+function UI.addDropdown(gb, name, values, value, cb)
+    table.insert(gb.elements, { kind = "dropdown", name = name, values = values, value = value, callback = cb })
+end
+
+-- ============================================================
+-- RUN INTRO + BUILD UI
+-- ============================================================
+runIntro()
+task.wait(NIMBUS.IntroLength + 0.8)
+showDiscordPopup()
+UI.build()
+
+-- ============================================================
+-- REMOTE COMBAT (fixed Kill Aura)
+-- ============================================================
+local Net = ReplicatedStorage:FindFirstChild("Modules") and ReplicatedStorage.Modules:FindFirstChild("Net")
+local RegisterAttack = Net and (Net:FindFirstChild("RE/RegisterAttack") or Net:FindFirstChild("RegisterAttack"))
+local RegisterHit = Net and (Net:FindFirstChild("RE/RegisterHit") or Net:FindFirstChild("RegisterHit"))
+
+local function attackMob(mob)
+    if not RegisterAttack or not RegisterHit then return end
+    local primary = mob:FindFirstChild("Head") or mob:FindFirstChild("HumanoidRootPart")
+    if not primary then return end
+    local hits = {}
+    for _, part in ipairs(mob:GetChildren()) do
+        if part:IsA("BasePart") then hits[#hits + 1] = { mob, part } end
+    end
+    if #hits == 0 then return end
+    pcall(function()
+        RegisterAttack:FireServer(0.0001)
+        RegisterHit:FireServer(primary, hits, {})
+    end)
+end
+
+-- ============================================================
+-- TWEEN HELPER
+-- ============================================================
+local function tweenHRP(targetCFrame, duration)
+    local hrp = getHRP()
+    if not hrp then return end
+    local dist = (hrp.Position - targetCFrame.Position).Magnitude
+    local t = TweenService:Create(hrp, TweenInfo.new(duration or math.max(dist / 200, 0.3), Enum.EasingStyle.Linear), { CFrame = targetCFrame })
+    t:Play()
+    return t
+end
+
+local function serverHop()
+    local placeId = game.PlaceId
+    local ok, res = pcall(function()
+        return HttpService:JSONDecode(game:HttpGet("https://games.roblox.com/v1/games/" .. placeId .. "/servers/Public?sortOrder=Asc&limit=100"))
+    end)
+    if ok and res and res.data then
+        for _, s in ipairs(res.data) do
+            if s.playing < s.maxPlayers and s.id ~= game.JobId then
+                pcall(function() TeleportService:TeleportToPlaceInstance(placeId, s.id, LocalPlayer) end)
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- ============================================================
+-- QUEST AUTO FARM (fixed with enemy wait)
+-- ============================================================
+local AutoFarmRunning = false
+local FarmHover = 27
+local FarmSpeed = 120
+
+local function getQuestInfo()
+    local stats = LocalPlayer:FindFirstChild("leaderstats")
+    local lvl = stats and stats.Level and stats.Level.Value or 1
+    if lvl < 10 then return "BanditQuest1", "Bandit", 1, CFrame.new(1059,16,1547)
+    elseif lvl < 15 then return "JungleQuest", "Monkey", 1, CFrame.new(-1602,36,153)
+    elseif lvl < 30 then return "JungleQuest", "Gorilla", 2, CFrame.new(-1602,36,153)
+    elseif lvl < 40 then return "BuggyQuest1", "Pirate", 1, CFrame.new(-1140,4,3828)
+    elseif lvl < 60 then return "BuggyQuest1", "Brute", 2, CFrame.new(-1140,4,3828)
+    elseif lvl < 75 then return "DesertQuest", "Desert Bandit", 1, CFrame.new(897,6,4388)
+    elseif lvl < 90 then return "DesertQuest", "Desert Officer", 2, CFrame.new(897,6,4388)
+    elseif lvl < 100 then return "SnowQuest", "Snow Bandit", 1, CFrame.new(1384,87,-1297)
+    elseif lvl < 120 then return "SnowQuest", "Snowman", 2, CFrame.new(1384,87,-1297)
+    elseif lvl < 150 then return "MarineQuest2", "Chief Petty Officer", 1, CFrame.new(-5035,28,4323)
+    elseif lvl < 175 then return "SkyQuest", "Sky Bandit", 1, CFrame.new(-4841,717,-2623)
+    elseif lvl < 200 then return "SkyQuest", "Dark Master", 2, CFrame.new(-4841,717,-2623)
+    elseif lvl < 210 then return "PrisonerQuest", "Prisoner", 1, CFrame.new(5310,1,474)
+    elseif lvl < 250 then return "PrisonerQuest", "Dangerous Prisoner", 2, CFrame.new(5310,1,474)
+    elseif lvl < 275 then return "ColosseumQuest", "Gladiator", 1, CFrame.new(-1150,6,-1660)
+    elseif lvl < 300 then return "ColosseumQuest", "Toga Warrior", 2, CFrame.new(-1150,6,-1660)
+    elseif lvl < 325 then return "MagmaQuest", "Magma Soldier", 1, CFrame.new(-5230,8,8467)
+    elseif lvl < 375 then return "MagmaQuest", "Military Spy", 2, CFrame.new(-5230,8,8467)
+    elseif lvl < 400 then return "FishmanQuest", "Fishman Warrior", 1, CFrame.new(-6300,5,9000)
+    elseif lvl < 450 then return "FishmanQuest", "Fishman Commando", 2, CFrame.new(-6300,5,9000)
+    elseif lvl < 475 then return "SkyExpeditionQuest", "God's Guard", 1, CFrame.new(-7000,200,3000)
+    elseif lvl < 525 then return "SkyExpeditionQuest", "Shanda", 1, CFrame.new(-7000,200,3000)
+    elseif lvl < 550 then return "SkyExpeditionQuest", "Royal Squad", 1, CFrame.new(-7000,200,3000)
+    elseif lvl < 575 then return "SkyExpeditionQuest", "Royal Soldier", 1, CFrame.new(-7000,200,3000)
+    elseif lvl < 600 then return "GalleyQuest", "Galley Pirate", 1, CFrame.new(2450,7,-3500)
+    else return "GalleyQuest", "Galley Captain", 1, CFrame.new(2450,7,-3500) end
+end
+
+local function getQuestEnemy(name)
+    local enemies = workspace:FindFirstChild("Enemies")
+    if not enemies then return nil end
+    for _, e in ipairs(enemies:GetChildren()) do
+        if e.Name == name and e:FindFirstChild("Humanoid") and e:FindFirstChild("HumanoidRootPart") and e.Humanoid.Health > 0 then
+            return e
+        end
+    end
+end
+
+local function questFarmLoop()
+    AutoFarmRunning = true
+    task.spawn(function()
+        while AutoFarmRunning do
+            local qName, enemyName, qLevel, qPos = getQuestInfo()
+            local hrp = getHRP()
+            if not hrp then task.wait(0.5); continue end
+
+            local mainGui = LocalPlayer:FindFirstChild("PlayerGui") and LocalPlayer.PlayerGui:FindFirstChild("Main")
+            local questVisible = mainGui and mainGui:FindFirstChild("Quest") and mainGui.Quest.Visible
+
+            if not questVisible then
+                tweenHRP(qPos + Vector3.new(0, 3, 0), 1)
+                task.wait(0.4)
+                fireComm("StartQuest", qName, qLevel)
+                task.wait(0.5)
+            end
+
+            -- Wait for enemy spawn (up to 5s)
+            local enemy = nil
+            local startWait = tick()
+            while tick() - startWait < 5 do
+                enemy = getQuestEnemy(enemyName)
+                if enemy then break end
+                task.wait(0.2)
+            end
+
+            if enemy then
+                local targetPos = enemy.HumanoidRootPart.Position + Vector3.new(0, FarmHover, 0)
+                tweenHRP(CFrame.new(targetPos), math.max((hrp.Position - targetPos).Magnitude / FarmSpeed, 0.2))
+                task.wait(0.25)
+                while enemy.Parent and enemy.Humanoid and enemy.Humanoid.Health > 0 and AutoFarmRunning do
+                    local r = getHRP()
+                    if not r then break end
+                    r.CFrame = enemy.HumanoidRootPart.CFrame * CFrame.new(0, FarmHover, 0)
+                    attackMob(enemy)
+                    task.wait(0.1)
+                end
+            else
+                task.wait(0.3)
+            end
+        end
+    end)
+end
+
+-- ============================================================
+-- AUTO CHEST
+-- ============================================================
+local ChestBlacklist = {}
+local ChestCount = 0
+local AutoChestRunning = false
+
+local function findChests()
+    local chests = {}
+    local cm = workspace:FindFirstChild("ChestModels")
+    if cm then
+        for _, c in ipairs(cm:GetChildren()) do
+            if c:IsA("Model") and c.PrimaryPart and not ChestBlacklist[c] then
+                chests[c] = true
+            end
+        end
+    end
+    local list = {}
+    for c in pairs(chests) do list[#list + 1] = c end
+    return list
+end
+
+local function autoChestLoop()
+    AutoChestRunning = true
+    task.spawn(function()
+        while AutoChestRunning do
+            local hrp = getHRP()
+            if not hrp then task.wait(0.5); continue end
+            local chests = findChests()
+            if #chests > 0 then
+                table.sort(chests, function(a, b)
+                    return (hrp.Position - a.PrimaryPart.Position).Magnitude < (hrp.Position - b.PrimaryPart.Position).Magnitude
+                end)
+                local chest = chests[1]
+                tweenHRP(chest.PrimaryPart.CFrame + Vector3.new(0, 3, 0))
+                task.wait(0.4)
+                ChestBlacklist[chest] = true
+                ChestCount = ChestCount + 1
+            else
+                task.wait(0.5)
+            end
+        end
+    end)
+end
+
+-- ============================================================
+-- TABS
+-- ============================================================
+local HomeTab = UI.addTab("Home")
+local HomeStatus = UI.addGroupbox(HomeTab, "Info")
+UI.addParagraph(HomeStatus, "Discord", NIMBUS.Discord)
+local statusPara = UI.addParagraph(HomeStatus, "Status", "🟢 Ready")
+local sessionPara = UI.addParagraph(HomeStatus, "Session", "00:00:00")
+local tzPara = UI.addParagraph(HomeStatus, "Time", "Local --:-- | UTC --:--")
+local seaPara = UI.addParagraph(HomeStatus, "Sea", "Detecting...")
+local levelPara = UI.addParagraph(HomeStatus, "Level", "N/A")
+local moneyPara = UI.addParagraph(HomeStatus, "Currency", "Loading...")
+local hakiPara = UI.addParagraph(HomeStatus, "Buso", "Checking...")
+local serverPara = UI.addParagraph(HomeStatus, "Server", "Loading...")
+
+local FirstSeaIslands = {
+    {Name="Middle Town", CFrame=CFrame.new(0,20,0)},
+    {Name="Marine Starter", CFrame=CFrame.new(-1000,10,0)},
+    {Name="Pirate Starter", CFrame=CFrame.new(1000,10,0)},
+    {Name="Jungle", CFrame=CFrame.new(1500,15,1500)},
+    {Name="Pirate Village", CFrame=CFrame.new(2500,10,2000)},
+    {Name="Desert", CFrame=CFrame.new(3500,20,1500)},
+    {Name="Frozen Village", CFrame=CFrame.new(500,15,-1000)},
+    {Name="Marine Fortress", CFrame=CFrame.new(500,40,-2000)},
+    {Name="Skylands", CFrame=CFrame.new(0,300,-2000)},
+    {Name="Prison", CFrame=CFrame.new(-1500,25,-500)},
+    {Name="Colosseum", CFrame=CFrame.new(0,15,-3000)},
+    {Name="Magma Village", CFrame=CFrame.new(-1000,50,-2000)},
+    {Name="Underwater City", CFrame=CFrame.new(500,-50,-1500)},
+    {Name="Fountain City", CFrame=CFrame.new(-500,80,-3500)},
+}
+
+local startTime = os.clock()
+local serverStart = os.clock()
+
+task.spawn(function()
+    while true do
+        local elapsed = math.floor(os.clock() - startTime)
+        if sessionPara.setDesc then sessionPara.setDesc(string.format("%02d:%02d:%02d", math.floor(elapsed/3600), math.floor((elapsed%3600)/60), elapsed%60)) end
+        if tzPara.setDesc then tzPara.setDesc("Local "..os.date("%H:%M").." | UTC "..os.date("!%H:%M")) end
+        task.wait(1)
+    end
+end)
+
+task.spawn(function()
+    while task.wait(2) do
+        local stats = LocalPlayer:FindFirstChild("leaderstats")
+        if stats then
+            if levelPara.setDesc and stats.Level then levelPara.setDesc(tostring(stats.Level.Value)) end
+            if moneyPara.setDesc and stats.Beli and stats.Fragments then
+                moneyPara.setDesc("Beli "..stats.Beli.Value.." | Frags "..stats.Fragments.Value)
+            end
+        end
+        local char = LocalPlayer.Character
+        if hakiPara.setDesc then hakiPara.setDesc(char and char:FindFirstChild("HasBuso") and "On" or "Off") end
+        if serverPara.setDesc then serverPara.setDesc(#Players:GetPlayers().."/"..Players.MaxPlayers) end
+        local id = game.PlaceId
+        if seaPara.setDesc then
+            if id == 2753915549 then seaPara.setDesc("First Sea")
+            elseif id == 4442272183 then seaPara.setDesc("Second Sea")
+            elseif id == 7449423635 then seaPara.setDesc("Third Sea")
+            else seaPara.setDesc("Unknown") end
+        end
+    end
+end)
+
+local MainTab = UI.addTab("Main")
+local FarmBox = UI.addGroupbox(MainTab, "Auto Farm")
+UI.addToggle(FarmBox, "Auto Farm Level", false, function(state)
+    if state then questFarmLoop() else AutoFarmRunning = false end
+    UI.notify("Auto Farm", state and "Enabled" or "Disabled")
+end)
+UI.addToggle(FarmBox, "Auto Chest", false, function(state)
+    if state then autoChestLoop() else AutoChestRunning = false end
+    UI.notify("Auto Chest", state and "Enabled" or "Disabled")
+end)
+local SelectedCombat = "Melee"
+UI.addDropdown(FarmBox, "Fighting Style", {"Melee","Sword","Blox Fruit","Gun"}, "Melee", function(v) SelectedCombat = v end)
+local FarmBox2 = UI.addGroupbox(MainTab, "Farm Settings")
+UI.addSlider(FarmBox2, "Hover Height", 5, 60, 27, function(v) FarmHover = v end)
+UI.addSlider(FarmBox2, "Move Speed", 30, 300, 120, function(v) FarmSpeed = v end)
+
+local CombatTab = UI.addTab("Combat")
+local CombatBox = UI.addGroupbox(CombatTab, "Combat")
+local KillAuraOn = false
+local KillAuraRange = 25
+local AttackSpeed = 1
+local AutoHakiOn = false
+local hakiUsed = false
+
+local function tryHaki()
+    if not AutoHakiOn or hakiUsed then return end
+    hakiUsed = true
+    fireComm("Buso")
+end
+
+LocalPlayer.CharacterAdded:Connect(function()
+    hakiUsed = false
+    task.wait(0.5)
+    tryHaki()
+end)
+
+UI.addToggle(CombatBox, "Auto Haki", false, function(s) AutoHakiOn = s; if s then tryHaki() end end)
+UI.addToggle(CombatBox, "Kill Aura", false, function(s) KillAuraOn = s end)
+UI.addSlider(CombatBox, "Kill Aura Range", 5, 50, 25, function(v) KillAuraRange = v end)
+UI.addSlider(CombatBox, "Attack Speed", 0.5, 5, 1, function(v) AttackSpeed = v end)
+
+RunService.Heartbeat:Connect(function()
+    if not KillAuraOn then return end
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hrp then return end
+    local enemies = workspace:FindFirstChild("Enemies")
+    if not enemies then return end
+    for _, mob in ipairs(enemies:GetChildren()) do
+        local hum = mob:FindFirstChildOfClass("Humanoid")
+        local root = mob:FindFirstChild("HumanoidRootPart")
+        if hum and root and hum.Health > 0 then
+            local dist = (hrp.Position - root.Position).Magnitude
+            if dist <= KillAuraRange then
+                attackMob(mob)
+                task.wait(1 / AttackSpeed)
+            end
+        end
+    end
+end)
+
+local StatsTab = UI.addTab("Stats")
+local StatsBox = UI.addGroupbox(StatsTab, "Auto Assign")
+local AutoStats = { Melee=false, Defense=false, Sword=false, Gun=false, BloxFruit=false }
+task.spawn(function()
+    while true do
+        for name, on in pairs(AutoStats) do
+            if on then
+                pcall(function() fireComm("AddPoint", name) end)
+                task.wait(0.1)
+            end
+        end
+        task.wait(1)
+    end
+end)
+UI.addToggle(StatsBox, "Auto Melee", false, function(s) AutoStats.Melee = s end)
+UI.addToggle(StatsBox, "Auto Defense", false, function(s) AutoStats.Defense = s end)
+UI.addToggle(StatsBox, "Auto Sword", false, function(s) AutoStats.Sword = s end)
+UI.addToggle(StatsBox, "Auto Gun", false, function(s) AutoStats.Gun = s end)
+UI.addToggle(StatsBox, "Auto Blox Fruit", false, function(s) AutoStats.BloxFruit = s end)
+
+local SeaTab = UI.addTab("Sea Event")
+local SeaBox = UI.addGroupbox(SeaTab, "Ship")
+local SeaTweenSpeed = 50
+local ShipNoclip = false
+local AutoSail = false
+local function getShip()
+    for _, obj in ipairs(workspace:GetChildren()) do
+        if obj:IsA("Model") and obj:FindFirstChild("Hull") and obj:FindFirstChild("Seat") then
+            if obj:FindFirstChild("Owner") and obj.Owner.Value == LocalPlayer then return obj end
+        end
+    end
+end
+UI.addToggle(SeaBox, "Ship Noclip", false, function(s)
+    ShipNoclip = s
+    if s then
+        task.spawn(function()
+            while ShipNoclip do
+                local ship = getShip()
+                if ship then
+                    for _, p in ipairs(ship:GetDescendants()) do
+                        if p:IsA("BasePart") then p.CanCollide = false end
+                    end
+                end
+                task.wait(0.2)
+            end
+        end)
+    end
+end)
+UI.addToggle(SeaBox, "Auto Sail", false, function(s)
+    AutoSail = s
+    if s then
+        task.spawn(function()
+            while AutoSail do
+                local ship = getShip()
+                if ship and ship.PrimaryPart then
+                    ship.PrimaryPart.CFrame = ship.PrimaryPart.CFrame + ship.PrimaryPart.CFrame.LookVector * SeaTweenSpeed * 0.1
+                end
+                task.wait(0.1)
+            end
+        end)
+    end
+end)
+UI.addSlider(SeaBox, "Ship Speed", 10, 200, 50, function(v) SeaTweenSpeed = v end)
+
+local TeleTab = UI.addTab("Teleports")
+local TeleBox = UI.addGroupbox(TeleTab, "Factions")
+UI.addButton(TeleBox, "Join Marines", function() fireComm("SetTeam","Marines") end)
+UI.addButton(TeleBox, "Join Pirates", function() fireComm("SetTeam","Pirates") end)
+local IslandsBox = UI.addGroupbox(TeleTab, "Islands")
+local islandNames = {}
+for _, isl in ipairs(FirstSeaIslands) do table.insert(islandNames, isl.Name) end
+UI.addDropdown(IslandsBox, "Teleport To", islandNames, "Middle Town", function(v)
+    for _, isl in ipairs(FirstSeaIslands) do
+        if isl.Name == v then tweenHRP(isl.CFrame + Vector3.new(0,5,0), 1.5); break end
+    end
+end)
+
+local ShopTab = UI.addTab("Shop")
+local ShopItems = {
+    Swords = {"Katana","Cutlass","Duel Katana","Triple Katana","Iron Mace","Pipe"},
+    Guns = {"Pistol","Musket","Slingshot","Flintlock","Refined Musket","Rifle"},
+    Styles = {"Black Leg","Electro","Fishman Karate"},
+}
+for cat, list in pairs(ShopItems) do
+    local catBox = UI.addGroupbox(ShopTab, cat)
+    for _, item in ipairs(list) do
+        UI.addButton(catBox, "Buy " .. item, function()
+            local ok = pcall(function()
+                if cat == "Styles" then fireComm("BuyFightingStyle", item)
+                else fireComm("BuyItem", item, 1) end
+            end)
+            UI.notify("Shop", ok and ("Bought " .. item) or ("Failed " .. item))
+        end)
+    end
+end
+
+local MiscTab = UI.addTab("Misc")
+local MiscBox = UI.addGroupbox(MiscTab, "Utility")
+UI.addToggle(MiscBox, "Anti AFK", false, function(s)
+    if s then
+        LocalPlayer.Idled:Connect(function()
+            VirtualUser:CaptureController()
+            VirtualUser:ClickButton2(Vector2.new())
+        end)
+    end
+end)
+UI.addButton(MiscBox, "Server Hop", function()
+    if serverHop() then UI.notify("Hop", "Hopping...") else UI.notify("Hop", "No server found") end
+end)
+local NoclipOn = false
+UI.addToggle(MiscBox, "Noclip", false, function(s)
+    NoclipOn = s
+    if s then
+        task.spawn(function()
+            while NoclipOn do
+                local char = LocalPlayer.Character
+                if char then
+                    for _, p in ipairs(char:GetDescendants()) do
+                        if p:IsA("BasePart") and p.CanCollide then p.CanCollide = false end
+                    end
+                end
+                task.wait(0.1)
+            end
+        end)
+    end
+end)
+
+local EspTab = UI.addTab("Fruits & ESP")
+local EspBox = UI.addGroupbox(EspTab, "ESP")
+local FruitESP, PlayerESP, ChestESP = false, false, false
+local ESPObjects = {}
+local function createESP(text, adornee, size)
+    local bb = Instance.new("BillboardGui")
+    bb.Size = UDim2.fromOffset(140, 28)
+    bb.AlwaysOnTop = true
+    bb.Adornee = adornee
+    local lbl = Instance.new("TextLabel", bb)
+    lbl.Name = "Label"; lbl.Size = UDim2.fromScale(1,1)
+    lbl.BackgroundTransparency = 1; lbl.Text = text
+    lbl.TextSize = size or 13; lbl.Font = Enum.Font.GothamBold
+    lbl.TextStrokeTransparency = 0
+    return bb
+end
+local hue = 0
+RunService.RenderStepped:Connect(function()
+    hue = (hue + 0.003) % 1
+    for _, bb in pairs(ESPObjects) do
+        local lbl = bb and bb:FindFirstChild("Label")
+        if lbl then lbl.TextColor3 = Color3.fromHSV(hue, 1, 1) end
+    end
+end)
+local function clearESP()
+    for _, bb in pairs(ESPObjects) do if bb then bb:Destroy() end end
+    table.clear(ESPObjects)
+end
+UI.addToggle(EspBox, "Fruit ESP", false, function(s) FruitESP = s; if not s then clearESP() end end)
+UI.addToggle(EspBox, "Player ESP", false, function(s) PlayerESP = s; if not s then clearESP() end end)
+UI.addToggle(EspBox, "Chest ESP", false, function(s) ChestESP = s; if not s then clearESP() end end)
+task.spawn(function()
+    while task.wait(2) do
+        if FruitESP then
+            for _, v in ipairs(workspace:GetChildren()) do
+                if v:IsA("Tool") and v:FindFirstChild("Handle") and v.Name:lower():find("fruit") and not ESPObjects[v] then
+                    local bb = createESP("FRUIT", v.Handle); bb.Parent = v.Handle; ESPObjects[v] = bb
+                end
+            end
+        end
+        if PlayerESP then
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= LocalPlayer and plr.Character then
+                    local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                    if hrp and not ESPObjects[plr] then
+                        local bb = createESP(plr.Name, hrp, 10); bb.Parent = hrp; ESPObjects[plr] = bb
+                    end
+                end
+            end
+        end
+        if ChestESP then
+            for _, v in ipairs(workspace:GetDescendants()) do
+                if v:IsA("Model") and v.Name:lower():find("chest") then
+                    local p = v:FindFirstChildWhichIsA("BasePart")
+                    if p and not ESPObjects[v] then
+                        local bb = createESP("CHEST", p, 10); bb.Parent = p; ESPObjects[v] = bb
+                    end
+                end
+            end
+        end
+    end
+end)
+
+local InfoTab = UI.addTab("Info")
+local InfoBox = UI.addGroupbox(InfoTab, "Info")
+UI.addButton(InfoBox, "Redeem Codes", function()
+    local codes = {"Sub2Fer999","Enyu_is_Pro","Magicbus","JCWK","Starcodeheo","Bluxxy","THEGREATACE","SUB2GAMERROBOT_EXP1","StrawHatMaine","Sub2OfficialNoobie","SUB2NOOBMASTER123","Sub2Daigrock","Axiore","TantaiGaming","STRAWHATMAINE"}
+    for _, c in ipairs(codes) do
+        pcall(function() game:GetService("ReplicatedStorage").Remotes.Redeem:InvokeServer(c) end)
+        task.wait(0.25)
+    end
+    UI.notify("Info", "Codes redeemed")
+end)
+UI.addParagraph(InfoBox, "Version", "2.0 (Nimbus Hub Mobile)")
+UI.addParagraph(InfoBox, "Author", "ralye1")
+UI.addParagraph(InfoBox, "Executor", identifyexecutor and identifyexecutor() or "Unknown")
+
+pcall(function()
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = "🌙 Nimbus Hub",
+        Text = "Loaded! Mobile-Friendly",
+        Duration = 5,
+    })
+end)
+
+UI.notify("Nimbus Hub", "Loaded successfully!")
